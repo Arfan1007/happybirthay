@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Untukmu, Arneta</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS styling */
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;600&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            overflow: hidden; /* Mencegah scroll pada awalnya */
+            background-color: #1a1a1a;
+        }
+
+        .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .text-rosegold { color: #E27D80; }
+        .bg-rosegold { background-color: #E27D80; }
+        .text-burgundy { color: #800020; }
+
+        /* Page Transitions */
+        #page-1, #page-2 {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            transition: opacity 1s ease-in-out;
+        }
+
+        #page-1 {
+            z-index: 50;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1518199266791-5375a83164ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+
+        #page-2 {
+            opacity: 0;
+            z-index: 1;
+            pointer-events: none; /* Nonaktifkan interaksi sebelum halaman muncul */
+            overflow: hidden; /* Kunci scroll pada awalnya agar tidak bisa digeser */
+            height: 100vh;
+        }
+
+        .fade-in {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        
+        .hidden-element {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Video Background - Tetap Fixed saat di-scroll */
+        .video-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover; /* Menjamin video tidak melar dan tetap tajam */
+            z-index: -1;
+            filter: brightness(0.45); /* Mengatur kegelapan video agar tulisan tetap kontras */
+        }
+
+        /* Game Section */
+        #game-container {
+            position: relative; 
+            width: 100%; height: 100vh;
+            z-index: 10;
+        }
+
+        #score-board {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            text-align: center;
+            width: 85%;
+            max-width: 300px;
+            z-index: 20;
+        }
+
+        /* Styling the Hearts Container & Items */
+        #hearts-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .moving-heart {
+            position: absolute;
+            font-size: 50px; 
+            color: #E27D80;
+            cursor: pointer;
+            filter: drop-shadow(0 0 15px rgba(226, 125, 128, 0.8));
+            /* Pergerakan melayang halus dengan bezier curve */
+            transition: top 3.5s cubic-bezier(0.445, 0.05, 0.55, 0.95), left 3.5s cubic-bezier(0.445, 0.05, 0.55, 0.95), opacity 0.3s;
+            animation: pulse-heart 1.5s infinite;
+            -webkit-tap-highlight-color: transparent;
+            pointer-events: auto;
+        }
+
+        @keyframes pulse-heart {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .click-effect {
+            position: absolute;
+            color: #ffb6c1;
+            font-size: 20px;
+            pointer-events: none;
+            animation: float-up 0.6s ease-out forwards;
+            z-index: 20;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes float-up {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -100px) scale(2); opacity: 0; }
+        }
+
+        /* Scroll Indicator */
+        #scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 1s;
+            z-index: 20;
+            cursor: pointer;
+        }
+
+        #scroll-indicator.visible {
+            opacity: 1;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-20px); }
+            60% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* Content Section - Diubah menjadi display: none agar tidak memakan ruang sebelum game selesai */
+        #content-section {
+            position: relative;
+            z-index: 10;
+            padding: 80px 20px;
+            /* Menggunakan gradasi hitam transparan (semitransparan) agar video di belakangnya tetap kelihatan */
+            background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.7) 100%);
+            display: none; /* Sembunyikan total agar tinggi halaman pas dengan layar hp */
+        }
+
+        .gallery-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Photo Card - Desain Glassmorphism Estetik */
+        .photo-card {
+            background: rgba(255, 255, 255, 0.08); /* Sangat transparan */
+            border: 1px solid rgba(255, 255, 255, 0.15); /* Frame tipis transparan */
+            padding: 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px); /* Efek kaca buram halus di atas video */
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .photo-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        /* Modal Styles */
+        #wish-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        #wish-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #FFF9F6 0%, #ffe4e1 100%);
+            width: 95%;
+            max-width: 600px;
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+            transform: translateY(50px) scale(0.9);
+            transition: all 0.5s ease;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @media (min-width: 768px) {
+            .modal-content {
+                padding: 40px;
+                width: 100%;
+            }
+        }
+
+        #wish-modal.active .modal-content {
+            transform: translateY(0) scale(1);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px; right: 20px;
+            font-size: 24px;
+            color: #800020;
+            cursor: pointer;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Element -->
+    <audio id="bg-music" loop>
+        <source src="Sempurna.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Page 1: The Ambient Intro -->
+    <div id="page-1">
+        <div class="mb-8 text-rosegold text-5xl animate-pulse">
+            <i class="fa-solid fa-envelope-open-text"></i>
+        </div>
+        <h1 class="font-serif text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg">To the one who is strugging alone</h1>
+        <p class="text-lg md:text-xl font-light mb-10 italic">Ada sesuatu untukmu.</p>
+        <button id="start-btn" class="bg-rosegold text-white px-8 py-3 rounded-full font-semibold text-lg transition transform hover:scale-105 hover:bg-red-400 shadow-[0_0_15px_rgba(226,125,128,0.5)] flex items-center gap-3">
+            <i class="fa-solid fa-play"></i> Silahkan dibuka
+        </button>
+    </div>
+
+    <!-- Page 2: The Main Content -->
+    <div id="page-2">
+        <!-- Video Background -->
+        <video class="video-bg" autoplay loop muted playsinline>
+            <source src="Arnet.mp4" type="video/mp4">
+        </video>
+
+        <!-- Game Section (Initial View) -->
+        <div id="game-container">
+            <div id="score-board">
+                <p class="font-serif text-rosegold text-lg">Kumpulkan Cinta</p>
+                <p class="text-3xl font-bold font-serif"><span id="score">0</span> / 10</p>
+                <p id="game-instruction" class="text-sm mt-1 font-light">Tangkap hatinya untuk membuka hadiahmu!</p>
+            </div>
+
+            <!-- The Moving Hearts Container -->
+            <div id="hearts-container">
+                <!-- Hearts will be injected here via JS -->
+            </div>
+
+            <!-- Scroll Indicator -->
+            <div id="scroll-indicator">
+                <p class="mb-2 text-sm text-pink-200">Scroll ke bawah</p>
+                <i class="fa-solid fa-chevron-down text-2xl text-pink-200"></i>
+            </div>
+        </div>
+
+        <!-- Content Section -->
+        <div id="content-section">
+            <div class="text-center mb-16 px-4">
+                <h2 class="font-serif text-4xl md:text-5xl text-white font-bold mb-4" style="text-shadow: 2px 2px 8px rgba(0,0,0,0.7);">Jejak Kenangan Kita</h2>
+                <p class="text-gray-100 text-lg max-w-2xl mx-auto italic" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.6);">Setiap detik bersamamu adalah momen yang ingin kuabadikan selamanya.</p>
+            </div>
+
+            <div class="gallery-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+                <!-- Photo 1 -->
+                <div class="photo-card">
+                    <img src="2.jpeg" alt="Kenangan 1">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Tawamu</h3>
+                    <p class="text-sm text-gray-200">Hari di mana aku tahu, senyummu adalah favoritku.</p>
+                </div>
+                <!-- Photo 2 -->
+                <div class="photo-card">
+                    <img src="3.jpeg" alt="Kenangan 2">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Perjalananmu</h3>
+                    <p class="text-sm text-gray-200">Melewati waktu, membangun mimpi bersama-sama.</p>
+                </div>
+                <!-- Photo 3 -->
+                <div class="photo-card">
+                    <img src="4.jpeg" alt="Kenangan 3">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Hari Ini & Nanti</h3>
+                    <p class="text-sm text-gray-200">Selalu Tumbuh adalah petualangan terindah.</p>
+                </div>
+                 <!-- Photo 4 -->
+                <div class="photo-card">
+                    <img src="5.jpeg" alt="Kenangan 4">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Cerita hidupmu</h3>
+                    <p class="text-sm text-gray-200">Hal-hal sederhana yang selalu menyemangatimu.</p>
+                </div>
+                 <!-- Photo 5 -->
+                <div class="photo-card">
+                    <img src="1.jpeg" alt="Kenangan 5">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Semangatmu</h3>
+                    <p class="text-sm text-gray-200">Tak ingin kau lepaskan, selalu ada untukmu.</p>
+                </div>
+                 <!-- Photo 6 -->
+                <div class="photo-card">
+                    <img src="6.jpeg" alt="Kenangan 6">
+                    <h3 class="font-serif text-xl text-white font-bold mb-2">Selamanya</h3>
+                    <p class="text-sm text-gray-200">Menulis ribuan halaman cerita lagi dalam hidup mu.</p>
+                </div>
+            </div>
+
+            <!-- The Final Surprise Button -->
+            <div class="text-center pb-20">
+                <button id="open-gift-btn" class="bg-gradient-to-r from-red-400 to-pink-500 text-white px-10 py-4 rounded-full font-bold text-xl transition transform hover:scale-110 shadow-[0_10px_25px_rgba(236,72,153,0.5)]">
+                    <i class="fa-solid fa-gift mr-2"></i> Buka Hadiah Utama
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal (Pop-up Ucapan) -->
+    <canvas id="confetti-canvas"></canvas>
+    <div id="wish-modal">
+        <div class="modal-content">
+            <span class="close-modal" id="close-modal"><i class="fa-solid fa-xmark"></i></span>
+            <div class="text-rosegold text-4xl md:text-5xl mb-4">
+                <i class="fa-solid fa-cake-candles"></i>
+            </div>
+            <h2 class="font-serif text-3xl md:text-4xl text-burgundy font-bold mb-4 md:mb-6">Selamat Ulang Tahun, Arneta!</h2>
+            
+            <div class="text-left text-gray-700 leading-relaxed space-y-3 md:space-y-4 font-sans text-sm md:text-base">
+                <p>Halo Arneta,</p>
+                <p>Hari ini adalah hari yang paling kamu syukuri. Hari di mana dunia menyambut seseorang yang kini menjadi seorang ibu guru yang cantik.</p>
+                <p>Terima kasih sudah lahir ke dunia ini. Terima kasih sudah bertahan melewati hari-hari berat, dan terima kasih karena telah tetap tersenyum manis di hari-harimu.</p>
+                <p>Doaku untukmu sederhana: Semoga kamu selalu dikelilingi kebahagiaan, diberikan kesehatan yang melimpah, dan segala impian baik yang kamu kejar bisa terwujud satu per satu. Aku akan selalu ada di sini, menjadi pendukung nomor satumu.</p>
+                <p class="font-serif text-lg md:text-xl text-burgundy font-bold mt-5 md:mt-6 text-center italic">Selamat Ulang tahum ke 24 Arneta Prabani.</p>
+            </div>
+            
+            <div class="mt-6 md:mt-8 text-rosegold text-xl md:text-2xl animate-pulse">
+                <i class="fa-solid fa-heart"></i>
+                <i class="fa-solid fa-heart"></i>
+                <i class="fa-solid fa-heart"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Elements
+            const page1 = document.getElementById('page-1');
+            const page2 = document.getElementById('page-2');
+            const startBtn = document.getElementById('start-btn');
+            const bgMusic = document.getElementById('bg-music');
+            
+            const heartsContainer = document.getElementById('hearts-container');
+            const scoreEl = document.getElementById('score');
+            const gameInstruction = document.getElementById('game-instruction');
+            const scrollIndicator = document.getElementById('scroll-indicator');
+            
+            const openGiftBtn = document.getElementById('open-gift-btn');
+            const wishModal = document.getElementById('wish-modal');
+            const closeModal = document.getElementById('close-modal');
+
+            // Game Variables
+            let score = 0;
+            const targetScore = 10;
+            let isUnlocked = false;
+            const numHearts = 5;
+            let hearts = [];
+            let movementIntervals = [];
+
+            // 1. Transition Page 1 to Page 2
+            if(startBtn) {
+                startBtn.addEventListener('click', () => {
+                    // Play Music (User interaction required by browsers)
+                    if(bgMusic) bgMusic.play().catch(e => console.log("Audio play failed:", e));
+
+                    setTimeout(() => {
+                        page1.classList.add('hidden-element');
+                        // Fade in page 2
+                        page2.classList.add('fade-in');
+                        // Start heart movement
+                        initHearts();
+                    }, 1000);
+                });
+            }
+
+            // 2. Game Logic (Catching Love)
+            function getSafeRandomPosition() {
+                const isMobile = window.innerWidth < 768;
+                const paddingX = isMobile ? 60 : 100;
+                const paddingY = isMobile ? 180 : 120; // Safe distance from header score
+                
+                const maxX = window.innerWidth - paddingX;
+                const maxY = window.innerHeight - paddingY;
+                
+                const randomX = Math.max(paddingX / 2, Math.floor(Math.random() * maxX));
+                const randomY = Math.max(isMobile ? 150 : 140, Math.floor(Math.random() * maxY)); 
+
+                return { x: randomX, y: randomY };
+            }
+
+            function initHearts() {
+                for (let i = 0; i < numHearts; i++) {
+                    createHeart(i);
+                }
+            }
+
+            function createHeart(index) {
+                const heart = document.createElement('div');
+                heart.className = 'moving-heart';
+                heart.innerHTML = '<i class="fa-solid fa-heart"></i>';
+                
+                // Initial position
+                const startPos = getSafeRandomPosition();
+                heart.style.left = `${startPos.x}px`;
+                heart.style.top = `${startPos.y}px`;
+                
+                // Random animation scale pulse speed
+                heart.style.animationDuration = `${1 + Math.random() * 1}s`;
+                heart.style.animationDelay = `${Math.random()}s`;
+
+                // Add touch and click event listeners
+                heart.addEventListener('click', (e) => handleHeartClick(e, heart));
+                heart.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    handleHeartClick(e, heart);
+                }, {passive: false});
+
+                heartsContainer.appendChild(heart);
+                hearts.push(heart);
+
+                // Start moving smoothly
+                startMovingHeart(heart, index);
+            }
+
+            function startMovingHeart(heart, index) {
+                const intervalTime = 3000 + Math.random() * 1500;
+                
+                const interval = setInterval(() => {
+                    if (!isUnlocked) {
+                        const newPos = getSafeRandomPosition();
+                        heart.style.left = `${newPos.x}px`;
+                        heart.style.top = `${newPos.y}px`;
+                    }
+                }, intervalTime);
+                
+                movementIntervals.push(interval);
+            }
+
+            function handleHeartClick(e, heartElement) {
+                if (isUnlocked) return;
+
+                score++;
+                if(scoreEl) scoreEl.innerText = score;
+
+                let clientX = e.clientX;
+                let clientY = e.clientY;
+                
+                if(e.type === 'touchstart' && e.touches.length > 0) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                }
+                
+                createClickEffect(clientX, clientY);
+
+                if (navigator.vibrate) navigator.vibrate(40);
+
+                // Hide clicked and teleport immediately to another random floating route
+                heartElement.style.opacity = '0';
+                setTimeout(() => {
+                    if (!isUnlocked) {
+                        const newPos = getSafeRandomPosition();
+                        heartElement.style.transition = 'none'; // Instant move
+                        heartElement.style.left = `${newPos.x}px`;
+                        heartElement.style.top = `${newPos.y}px`;
+                        
+                        void heartElement.offsetWidth; // force redraw
+                        
+                        heartElement.style.transition = 'top 3.5s cubic-bezier(0.445, 0.05, 0.55, 0.95), left 3.5s cubic-bezier(0.445, 0.05, 0.55, 0.95), opacity 0.3s';
+                        heartElement.style.opacity = '1';
+                    }
+                }, 300);
+
+                if (score >= targetScore) {
+                    unlockExperience();
+                }
+            }
+
+            function createClickEffect(x, y) {
+                const effect = document.createElement('div');
+                effect.className = 'click-effect';
+                effect.innerHTML = '<i class="fa-solid fa-heart"></i>';
+                effect.style.left = `${x}px`;
+                effect.style.top = `${y}px`;
+                document.body.appendChild(effect);
+                
+                setTimeout(() => effect.remove(), 600);
+            }
+
+            // 3. Unlock Gallery & Scroll (Festive Popper Triggered Here!)
+            function unlockExperience() {
+                isUnlocked = true;
+                
+                // Stop heart floating loops
+                movementIntervals.forEach(clearInterval);
+
+                // Update text
+                if(scoreEl) {
+                    scoreEl.innerText = targetScore;
+                    scoreEl.parentElement.classList.add('text-green-400');
+                }
+                if(gameInstruction) {
+                    gameInstruction.innerText = "Kamu berhasil! Letusan cinta untukmu! 🎉";
+                    gameInstruction.classList.remove('text-sm');
+                    gameInstruction.classList.add('text-base', 'text-green-300', 'font-bold', 'animate-pulse');
+                }
+                
+                // Letusan Confetti Popper yang Meriah!
+                triggerConfetti('popper');
+
+                // Hilangkan ikon hati perlahan
+                hearts.forEach(heart => {
+                    heart.style.opacity = '0';
+                    setTimeout(() => heart.remove(), 500);
+                });
+
+                // Tampilkan petunjuk/scroll indicator
+                if(scrollIndicator) {
+                    scrollIndicator.classList.add('visible');
+                    // Buat scroll indicator bisa di-klik untuk scroll otomatis yang mulus
+                    scrollIndicator.addEventListener('click', () => {
+                        const contentSec = document.getElementById('content-section');
+                        if (contentSec) {
+                            contentSec.scrollIntoView({ behavior: 'smooth' });
+                        }
+                    });
+                }
+
+                // Munculkan kembali struktur konten galeri ke halaman
+                const contentSec = document.getElementById('content-section');
+                if(contentSec) {
+                    contentSec.style.display = 'block';
+                }
+
+                // Buka akses scroll pada body dan halaman utama
+                document.body.style.overflow = 'auto';
+                if(page2) {
+                    page2.style.overflowY = 'auto';
+                }
+            }
+
+            // 4. Modal Pop-up Logic
+            if(openGiftBtn) {
+                openGiftBtn.addEventListener('click', () => {
+                    if(wishModal) wishModal.classList.add('active');
+                    // Letuskan confetti jatuh merata saat surat dibuka
+                    triggerConfetti('rain');
+                });
+            }
+
+            if(closeModal) {
+                closeModal.addEventListener('click', () => {
+                    if(wishModal) wishModal.classList.remove('active');
+                });
+            }
+
+            // 5. Confetti Engine with Popper Physics
+            const canvas = document.getElementById('confetti-canvas');
+            if(canvas) {
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                window.addEventListener('resize', () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                });
+
+                let particles = [];
+                const colors = ['#E27D80', '#F2C1B6', '#FFF9F6', '#FFD700', '#FF69B4', '#ff4d6d', '#ff85a1'];
+
+                function triggerConfetti(type = 'rain') {
+                    particles = [];
+                    
+                    if (type === 'popper') {
+                        // Letusan popper meriah dari sudut kiri dan kanan bawah menuju tengah atas
+                        for (let i = 0; i < 75; i++) {
+                            particles.push({
+                                x: 0,
+                                y: canvas.height,
+                                r: Math.random() * 6 + 4,
+                                dx: Math.random() * 15 + 8,       // Melesat ke kanan
+                                dy: -(Math.random() * 20 + 12),   // Melesat ke atas
+                                color: colors[Math.floor(Math.random() * colors.length)],
+                                rotation: Math.random() * 360,
+                                rotationSpeed: Math.random() * 10 - 5,
+                                opacity: 1
+                            });
+                        }
+                        for (let i = 0; i < 75; i++) {
+                            particles.push({
+                                x: canvas.width,
+                                y: canvas.height,
+                                r: Math.random() * 6 + 4,
+                                dx: -(Math.random() * 15 + 8),      // Melesat ke kiri
+                                dy: -(Math.random() * 20 + 12),     // Melesat ke atas
+                                color: colors[Math.floor(Math.random() * colors.length)],
+                                rotation: Math.random() * 360,
+                                rotationSpeed: Math.random() * 10 - 5,
+                                opacity: 1
+                            });
+                        }
+                    } else {
+                        // Hujan kertas jatuh dari atas secara merata (untuk kado utama)
+                        for (let i = 0; i < 120; i++) {
+                            particles.push({
+                                x: Math.random() * canvas.width,
+                                y: -20,
+                                r: Math.random() * 5 + 3,
+                                dx: Math.random() * 4 - 2,
+                                dy: Math.random() * 4 + 3,
+                                color: colors[Math.floor(Math.random() * colors.length)],
+                                rotation: Math.random() * 360,
+                                rotationSpeed: Math.random() * 6 - 3,
+                                opacity: 1
+                            });
+                        }
+                    }
+                    animateConfetti();
+                }
+
+                function animateConfetti() {
+                    if (particles.length === 0) return;
+                    requestAnimationFrame(animateConfetti);
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    particles.forEach((p, index) => {
+                        // Update posisi
+                        p.x += p.dx;
+                        p.y += p.dy;
+                        
+                        // Efek gaya gravitasi & hambatan udara (untuk popper)
+                        p.dy += 0.35;    // Gravitasi menarik jatuh
+                        p.dx *= 0.98;   // Hambatan udara memperlambat laju kesamping
+
+                        p.rotation += p.rotationSpeed;
+                        
+                        // Render potongan kertas
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rotation * Math.PI / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.globalAlpha = p.opacity;
+                        ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+                        ctx.restore();
+                        
+                        // Hapus partikel yang keluar dari layar
+                        if (p.y > canvas.height + 20 || p.x < -20 || p.x > canvas.width + 20) {
+                            particles.splice(index, 1);
+                        }
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>
